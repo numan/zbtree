@@ -159,94 +159,94 @@ Result compares Zig vs Go; differences under 10% are ties.
 
 int32 keys
 operation             Zig ns/op     Go ns/op   result                Zig arena
-insert(seq)                16.2         16.5   tie (1.6%)                 12.4
-pushBack(seq)              10.1         16.5   Zig 1.64x faster           11.9
-pushFront(seq)             20.4         30.1   Zig 1.48x faster           23.2
-insert(rand)               66.1         77.2   Zig 1.17x faster           76.2
-get(seq)                   11.7         29.6   Zig 2.54x faster           12.4
-get(rand)                  49.4         66.1   Zig 1.34x faster           52.2
-getMut(rand)               55.3         68.8   Zig 1.24x faster           53.6
-set(existing)              55.6         59.7   tie (7.3%)                 53.2
-replace                    57.2         59.9   tie (4.7%)                 54.7
-seek                       51.6         72.2   Zig 1.40x faster           52.8
-seekNext                   52.3         81.9   Zig 1.57x faster           53.4
-seekPrev                   52.8         80.3   Zig 1.52x faster           52.2
-indexOf                    72.8         80.6   Zig 1.11x faster           70.8
-getAt                      46.4         61.9   Zig 1.33x faster           45.5
-getAtMut                   48.3         61.9   Zig 1.28x faster           47.8
-ascentMut                   0.9          2.0   Zig 2.34x faster            0.9
-descentMut                  1.0          2.8   Zig 2.84x faster            1.0
-delete(rand)               66.7         75.7   Zig 1.14x faster           69.6
-deleteAt(front)            29.0         24.2   Go  1.20x faster           27.8
-popFront                   28.7         24.6   Go  1.16x faster           27.4
-popBack                    13.8         15.6   Zig 1.13x faster           13.7
-deleteRangeAt(ret)          1.1          4.4   Zig 3.97x faster            1.1
-deleteRange(ret)            1.1          4.8   Zig 4.36x faster            1.1
-release                     1.9          4.0   Zig 2.06x faster            2.0
-copy                        3.7          7.4   Zig 2.00x faster            3.7
+insert(seq)                 9.4         15.4   Zig 1.63x faster           11.2
+pushBack(seq)               6.3         16.0   Zig 2.55x faster            7.1
+pushFront(seq)             19.7         29.7   Zig 1.51x faster           20.1
+insert(rand)               65.8         68.2   tie (3.6%)                 64.5
+get(seq)                   11.3         30.9   Zig 2.73x faster           11.4
+get(rand)                  50.7         59.4   Zig 1.17x faster           47.3
+getMut(rand)               52.2         62.6   Zig 1.20x faster           50.0
+set(existing)              53.5         60.9   Zig 1.14x faster           50.9
+replace                    52.5         61.6   Zig 1.17x faster           50.3
+seek                       52.9         70.5   Zig 1.33x faster           49.8
+seekNext                   52.3         77.4   Zig 1.48x faster           49.3
+seekPrev                   52.7         76.7   Zig 1.46x faster           49.0
+indexOf                    75.2         76.2   tie (1.3%)                 72.1
+getAt                      46.7         59.0   Zig 1.26x faster           42.2
+getAtMut                   49.0         59.6   Zig 1.22x faster           44.9
+ascentMut                   0.9          2.0   Zig 2.33x faster            0.9
+descentMut                  1.0          2.0   Zig 2.04x faster            1.0
+delete(rand)               67.5         73.5   tie (8.8%)                 64.6
+deleteAt(front)            26.2         23.0   Go  1.14x faster           28.4
+popFront                   26.2         21.9   Go  1.20x faster           27.5
+popBack                    13.4         13.1   tie (1.7%)                 13.4
+deleteRangeAt(ret)          0.9          2.7   Zig 2.81x faster            1.0
+deleteRange(ret)            1.0          3.1   Zig 3.25x faster            1.0
+release                     1.9          3.2   Zig 1.66x faster            1.9
+copy                        3.7          6.9   Zig 1.86x faster            3.7
 
 uint64 keys
 operation             Zig ns/op     Go ns/op   result                Zig arena
-insert(seq)                10.3         20.2   Zig 1.96x faster           12.3
-pushBack(seq)              10.2         20.2   Zig 1.97x faster           12.2
-pushFront(seq)             22.8         38.8   Zig 1.70x faster           23.9
-insert(rand)               62.3         71.1   Zig 1.14x faster           65.9
-get(seq)                   16.8         31.7   Zig 1.89x faster           17.2
-get(rand)                  58.8         59.2   tie (0.6%)                 61.1
-getMut(rand)               61.2         64.5   tie (5.3%)                 70.2
-set(existing)              53.9         61.9   Zig 1.15x faster           56.6
-replace                    61.8         63.5   tie (2.7%)                 67.5
-seek                       62.7         69.8   Zig 1.11x faster           67.7
-seekNext                   59.8         84.3   Zig 1.41x faster           64.9
-seekPrev                   60.6         82.0   Zig 1.35x faster           63.8
-indexOf                    71.3         84.5   Zig 1.19x faster           71.5
-getAt                      48.6         59.9   Zig 1.23x faster           49.1
-getAtMut                   52.2         62.8   Zig 1.20x faster           48.8
-ascentMut                   0.9          2.1   Zig 2.41x faster            0.9
-descentMut                  0.9          2.2   Zig 2.46x faster            0.9
-delete(rand)               69.9         78.2   Zig 1.12x faster           73.0
-deleteAt(front)            28.6         26.6   tie (7.7%)                 26.0
-popFront                   27.7         25.3   tie (9.4%)                 26.7
-popBack                    14.7         14.4   tie (2.2%)                 13.6
-deleteRangeAt(ret)          1.4          3.3   Zig 2.36x faster            1.0
-deleteRange(ret)            1.3          3.9   Zig 3.06x faster            1.0
-release                     1.9          3.2   Zig 1.63x faster            1.9
-copy                        4.0          7.2   Zig 1.82x faster            3.7
+insert(seq)                 9.7         16.9   Zig 1.74x faster           11.5
+pushBack(seq)               6.6         17.3   Zig 2.64x faster            7.5
+pushFront(seq)             21.2         33.3   Zig 1.57x faster           22.3
+insert(rand)               61.8         66.4   tie (7.2%)                 62.5
+get(seq)                   19.5         30.1   Zig 1.54x faster           19.7
+get(rand)                  49.4         59.4   Zig 1.20x faster           49.1
+getMut(rand)               51.9         61.0   Zig 1.17x faster           50.5
+set(existing)              54.1         58.5   tie (8.1%)                 53.2
+replace                    51.3         59.5   Zig 1.16x faster           50.7
+seek                       52.6         66.6   Zig 1.26x faster           51.9
+seekNext                   52.8         73.5   Zig 1.39x faster           52.2
+seekPrev                   52.4         73.9   Zig 1.41x faster           51.7
+indexOf                    71.9         76.9   tie (6.8%)                 71.2
+getAt                      49.1         57.6   Zig 1.17x faster           46.7
+getAtMut                   48.8         57.4   Zig 1.18x faster           45.4
+ascentMut                   0.9          2.0   Zig 2.29x faster            0.9
+descentMut                  0.9          1.9   Zig 2.28x faster            0.9
+delete(rand)               68.5         75.2   tie (9.7%)                 67.9
+deleteAt(front)            26.6         28.0   tie (5.0%)                 27.6
+popFront                   25.9         26.2   tie (1.3%)                 27.6
+popBack                    13.4         15.8   Zig 1.18x faster           13.3
+deleteRangeAt(ret)          1.0          6.4   Zig 6.29x faster            1.0
+deleteRange(ret)            1.1          6.4   Zig 5.74x faster            0.9
+release                     1.9          4.0   Zig 2.06x faster            1.9
+copy                        3.7          7.3   Zig 1.97x faster            3.7
 
 string keys
 operation             Zig ns/op     Go ns/op   result                Zig arena
-insert(seq)                20.3         40.7   Zig 2.00x faster           22.2
-pushBack(seq)              15.5         29.6   Zig 1.91x faster           24.6
-pushFront(seq)             34.1         49.9   Zig 1.46x faster           35.8
-insert(rand)              156.1        218.4   Zig 1.40x faster          143.3
-get(seq)                   53.7         71.2   Zig 1.33x faster           49.5
-get(rand)                 112.8        174.2   Zig 1.54x faster          132.4
-getMut(rand)              101.7        187.8   Zig 1.85x faster          123.6
-set(existing)             126.1        183.3   Zig 1.45x faster          118.2
-replace                   113.9        175.3   Zig 1.54x faster          108.6
-seek                      105.2        316.8   Zig 3.01x faster          115.8
-seekNext                  103.5        281.5   Zig 2.72x faster          101.9
-seekPrev                  112.2        269.4   Zig 2.40x faster          105.9
-indexOf                   120.6        265.7   Zig 2.20x faster          125.9
-getAt                      68.6         74.2   tie (8.1%)                 60.5
-getAtMut                   64.5         71.9   Zig 1.12x faster           75.5
-ascentMut                   2.4          5.4   Zig 2.21x faster            3.1
-descentMut                  2.6          5.8   Zig 2.27x faster            3.0
-delete(rand)              133.8        173.8   Zig 1.30x faster          139.5
-deleteAt(front)            37.0         39.9   tie (7.9%)                 36.5
-popFront                   36.9         42.3   Zig 1.15x faster           36.6
-popBack                    16.8         22.3   Zig 1.33x faster           17.1
-deleteRangeAt(ret)          3.7          9.6   Zig 2.58x faster            3.2
-deleteRange(ret)            3.3         15.3   Zig 4.67x faster            3.4
-release                     1.9          4.7   Zig 2.40x faster            1.9
-copy                        3.7          7.3   Zig 1.97x faster            3.7
+insert(seq)                20.2         38.5   Zig 1.90x faster           22.6
+pushBack(seq)              10.7         27.1   Zig 2.53x faster           13.1
+pushFront(seq)             28.9         43.1   Zig 1.49x faster           31.4
+insert(rand)              138.7        164.2   Zig 1.18x faster          136.8
+get(seq)                   47.9         65.3   Zig 1.36x faster           48.0
+get(rand)                 103.7        134.6   Zig 1.30x faster          101.4
+getMut(rand)              104.6        143.1   Zig 1.37x faster          101.4
+set(existing)             111.9        145.9   Zig 1.30x faster          107.6
+replace                   103.8        145.9   Zig 1.41x faster          101.5
+seek                      106.8        266.3   Zig 2.49x faster          103.6
+seekNext                  104.3        285.1   Zig 2.73x faster          101.5
+seekPrev                  102.0        282.6   Zig 2.77x faster          102.0
+indexOf                   128.0        263.5   Zig 2.06x faster          126.5
+getAt                      62.5         71.7   Zig 1.15x faster           56.3
+getAtMut                   61.2         70.7   Zig 1.15x faster           54.8
+ascentMut                   2.4          4.5   Zig 1.88x faster            2.4
+descentMut                  2.7          4.8   Zig 1.77x faster            2.5
+delete(rand)              130.0        156.1   Zig 1.20x faster          127.7
+deleteAt(front)            35.3         35.3   tie (0.0%)                 36.4
+popFront                   36.2         36.9   tie (1.9%)                 36.2
+popBack                    16.6         19.9   Zig 1.20x faster           16.3
+deleteRangeAt(ret)          3.6          8.1   Zig 2.25x faster            3.2
+deleteRange(ret)            3.5          9.5   Zig 2.72x faster            3.3
+release                     1.9          4.9   Zig 2.55x faster            1.9
+copy                        3.7          7.0   Zig 1.90x faster            3.7
 
 Summary (Zig vs Go; ties within 10%)
                  Zig faster   tie   Go faster
-int32                    20     3           2
+int32                    19     4           2
 uint64                   19     6           0
 string                   23     2           0
-all                      62    11           2
+all                      61    12           2
 ```
 
 ### zbtree vs other B-trees
@@ -272,121 +272,121 @@ frozenca/btree (C++, frozenca::BTreeSet)
 ### int32 keys
 
 zbtree
-insert(seq)        1,000,000 ops in   0.009 secs     8.6 ns/op   115,879,326 op/sec
-insert(rand)       1,000,000 ops in   0.065 secs    65.3 ns/op    15,324,682 op/sec
-get(seq)           1,000,000 ops in   0.012 secs    11.8 ns/op    84,431,826 op/sec
-get(rand)          1,000,000 ops in   0.053 secs    53.2 ns/op    18,792,106 op/sec
+insert(seq)        1,000,000 ops in   0.009 secs     8.9 ns/op   112,637,448 op/sec
+insert(rand)       1,000,000 ops in   0.071 secs    71.1 ns/op    14,073,563 op/sec
+get(seq)           1,000,000 ops in   0.012 secs    12.3 ns/op    81,273,556 op/sec
+get(rand)          1,000,000 ops in   0.056 secs    55.9 ns/op    17,892,995 op/sec
 
 tidwall/btree/v2
-insert(seq)        1,000,000 ops in   0.012 secs    12.3 ns/op    81,320,376 op/sec
-insert(rand)       1,000,000 ops in   0.070 secs    69.9 ns/op    14,296,973 op/sec
-get(seq)           1,000,000 ops in   0.034 secs    34.3 ns/op    29,147,366 op/sec
-get(rand)          1,000,000 ops in   0.066 secs    66.0 ns/op    15,144,688 op/sec
+insert(seq)        1,000,000 ops in   0.012 secs    12.4 ns/op    80,727,353 op/sec
+insert(rand)       1,000,000 ops in   0.071 secs    71.5 ns/op    13,987,138 op/sec
+get(seq)           1,000,000 ops in   0.035 secs    35.1 ns/op    28,488,777 op/sec
+get(rand)          1,000,000 ops in   0.070 secs    69.7 ns/op    14,356,763 op/sec
 
 google/btree
-insert(seq)        1,000,000 ops in   0.056 secs    55.9 ns/op    17,898,065 op/sec
-insert(rand)       1,000,000 ops in   0.155 secs   155.3 ns/op     6,437,160 op/sec
-get(seq)           1,000,000 ops in   0.071 secs    71.0 ns/op    14,094,350 op/sec
-get(rand)          1,000,000 ops in   0.154 secs   154.4 ns/op     6,474,643 op/sec
+insert(seq)        1,000,000 ops in   0.056 secs    56.0 ns/op    17,869,441 op/sec
+insert(rand)       1,000,000 ops in   0.156 secs   156.3 ns/op     6,399,988 op/sec
+get(seq)           1,000,000 ops in   0.071 secs    71.3 ns/op    14,026,753 op/sec
+get(rand)          1,000,000 ops in   0.155 secs   155.3 ns/op     6,440,572 op/sec
 
 rust/btree
-insert(seq)        1,000,000 ops in   0.042 secs    41.8 ns/op    23,931,245 op/sec
-insert(rand)       1,000,000 ops in   0.091 secs    90.7 ns/op    11,020,649 op/sec
-get(seq)           1,000,000 ops in   0.032 secs    31.9 ns/op    31,355,293 op/sec
-get(rand)          1,000,000 ops in   0.088 secs    87.6 ns/op    11,413,348 op/sec
+insert(seq)        1,000,000 ops in   0.042 secs    41.8 ns/op    23,912,337 op/sec
+insert(rand)       1,000,000 ops in   0.091 secs    91.4 ns/op    10,940,724 op/sec
+get(seq)           1,000,000 ops in   0.032 secs    32.0 ns/op    31,291,273 op/sec
+get(rand)          1,000,000 ops in   0.088 secs    88.1 ns/op    11,355,850 op/sec
 
 frozenca/btree
-insert(seq)        1,000,000 ops in   0.069 secs    69.3 ns/op    14,434,787 op/sec
-insert(rand)       1,000,000 ops in   0.078 secs    78.1 ns/op    12,808,163 op/sec
-get(seq)           1,000,000 ops in   0.034 secs    34.0 ns/op    29,377,239 op/sec
-get(rand)          1,000,000 ops in   0.070 secs    70.2 ns/op    14,235,018 op/sec
+insert(seq)        1,000,000 ops in   0.069 secs    69.3 ns/op    14,435,664 op/sec
+insert(rand)       1,000,000 ops in   0.079 secs    78.6 ns/op    12,716,040 op/sec
+get(seq)           1,000,000 ops in   0.034 secs    34.1 ns/op    29,335,119 op/sec
+get(rand)          1,000,000 ops in   0.070 secs    70.4 ns/op    14,195,992 op/sec
 
 ### uint64 keys
 
 zbtree
-insert(seq)        1,000,000 ops in   0.009 secs     8.7 ns/op   114,551,368 op/sec
-insert(rand)       1,000,000 ops in   0.064 secs    64.4 ns/op    15,537,319 op/sec
-get(seq)           1,000,000 ops in   0.018 secs    17.6 ns/op    56,789,680 op/sec
-get(rand)          1,000,000 ops in   0.062 secs    61.8 ns/op    16,178,961 op/sec
+insert(seq)        1,000,000 ops in   0.009 secs     9.0 ns/op   110,912,393 op/sec
+insert(rand)       1,000,000 ops in   0.067 secs    67.3 ns/op    14,867,244 op/sec
+get(seq)           1,000,000 ops in   0.022 secs    22.3 ns/op    44,847,240 op/sec
+get(rand)          1,000,000 ops in   0.058 secs    58.5 ns/op    17,101,922 op/sec
 
 tidwall/btree/v2
-insert(seq)        1,000,000 ops in   0.013 secs    13.2 ns/op    75,890,044 op/sec
-insert(rand)       1,000,000 ops in   0.076 secs    75.9 ns/op    13,180,353 op/sec
-get(seq)           1,000,000 ops in   0.035 secs    35.2 ns/op    28,428,878 op/sec
-get(rand)          1,000,000 ops in   0.075 secs    74.5 ns/op    13,414,056 op/sec
+insert(seq)        1,000,000 ops in   0.013 secs    13.4 ns/op    74,568,896 op/sec
+insert(rand)       1,000,000 ops in   0.078 secs    77.9 ns/op    12,845,091 op/sec
+get(seq)           1,000,000 ops in   0.035 secs    35.2 ns/op    28,405,929 op/sec
+get(rand)          1,000,000 ops in   0.078 secs    78.4 ns/op    12,749,694 op/sec
 
 google/btree
-insert(seq)        1,000,000 ops in   0.057 secs    56.9 ns/op    17,561,099 op/sec
-insert(rand)       1,000,000 ops in   0.164 secs   164.0 ns/op     6,097,911 op/sec
-get(seq)           1,000,000 ops in   0.071 secs    71.0 ns/op    14,088,458 op/sec
-get(rand)          1,000,000 ops in   0.162 secs   161.9 ns/op     6,174,775 op/sec
+insert(seq)        1,000,000 ops in   0.056 secs    56.0 ns/op    17,872,502 op/sec
+insert(rand)       1,000,000 ops in   0.165 secs   165.5 ns/op     6,043,662 op/sec
+get(seq)           1,000,000 ops in   0.071 secs    71.1 ns/op    14,068,531 op/sec
+get(rand)          1,000,000 ops in   0.164 secs   163.8 ns/op     6,104,697 op/sec
 
 rust/btree
-insert(seq)        1,000,000 ops in   0.042 secs    42.0 ns/op    23,782,909 op/sec
-insert(rand)       1,000,000 ops in   0.093 secs    92.7 ns/op    10,785,067 op/sec
-get(seq)           1,000,000 ops in   0.032 secs    31.7 ns/op    31,552,542 op/sec
-get(rand)          1,000,000 ops in   0.093 secs    92.9 ns/op    10,768,633 op/sec
+insert(seq)        1,000,000 ops in   0.042 secs    42.4 ns/op    23,573,067 op/sec
+insert(rand)       1,000,000 ops in   0.092 secs    92.4 ns/op    10,822,608 op/sec
+get(seq)           1,000,000 ops in   0.032 secs    31.9 ns/op    31,345,628 op/sec
+get(rand)          1,000,000 ops in   0.092 secs    92.3 ns/op    10,837,450 op/sec
 
 frozenca/btree
-insert(seq)        1,000,000 ops in   0.072 secs    71.9 ns/op    13,917,650 op/sec
-insert(rand)       1,000,000 ops in   0.085 secs    85.0 ns/op    11,766,320 op/sec
-get(seq)           1,000,000 ops in   0.034 secs    34.0 ns/op    29,397,786 op/sec
-get(rand)          1,000,000 ops in   0.075 secs    74.8 ns/op    13,369,691 op/sec
+insert(seq)        1,000,000 ops in   0.072 secs    72.3 ns/op    13,830,190 op/sec
+insert(rand)       1,000,000 ops in   0.086 secs    86.1 ns/op    11,616,571 op/sec
+get(seq)           1,000,000 ops in   0.034 secs    34.4 ns/op    29,089,498 op/sec
+get(rand)          1,000,000 ops in   0.076 secs    76.0 ns/op    13,161,004 op/sec
 
 ### string keys
 
 zbtree
-insert(seq)        1,000,000 ops in   0.021 secs    20.8 ns/op    48,017,286 op/sec
-insert(rand)       1,000,000 ops in   0.166 secs   166.2 ns/op     6,015,783 op/sec
-get(seq)           1,000,000 ops in   0.058 secs    58.4 ns/op    17,126,978 op/sec
-get(rand)          1,000,000 ops in   0.154 secs   154.4 ns/op     6,475,691 op/sec
+insert(seq)        1,000,000 ops in   0.020 secs    20.5 ns/op    48,807,072 op/sec
+insert(rand)       1,000,000 ops in   0.179 secs   179.1 ns/op     5,582,787 op/sec
+get(seq)           1,000,000 ops in   0.059 secs    59.4 ns/op    16,825,869 op/sec
+get(rand)          1,000,000 ops in   0.167 secs   166.6 ns/op     6,004,004 op/sec
 
 tidwall/btree/v2
-insert(seq)        1,000,000 ops in   0.036 secs    36.1 ns/op    27,700,447 op/sec
-insert(rand)       1,000,000 ops in   0.239 secs   239.0 ns/op     4,183,539 op/sec
-get(seq)           1,000,000 ops in   0.075 secs    75.2 ns/op    13,290,891 op/sec
-get(rand)          1,000,000 ops in   0.220 secs   220.3 ns/op     4,539,007 op/sec
+insert(seq)        1,000,000 ops in   0.038 secs    37.9 ns/op    26,383,396 op/sec
+insert(rand)       1,000,000 ops in   0.254 secs   253.9 ns/op     3,938,696 op/sec
+get(seq)           1,000,000 ops in   0.075 secs    75.4 ns/op    13,260,760 op/sec
+get(rand)          1,000,000 ops in   0.219 secs   219.1 ns/op     4,563,727 op/sec
 
 google/btree
-insert(seq)        1,000,000 ops in   0.116 secs   115.8 ns/op     8,639,147 op/sec
-insert(rand)       1,000,000 ops in   0.320 secs   320.2 ns/op     3,123,161 op/sec
-get(seq)           1,000,000 ops in   0.120 secs   120.4 ns/op     8,307,970 op/sec
-get(rand)          1,000,000 ops in   0.303 secs   302.8 ns/op     3,302,483 op/sec
+insert(seq)        1,000,000 ops in   0.116 secs   115.7 ns/op     8,645,470 op/sec
+insert(rand)       1,000,000 ops in   0.319 secs   318.8 ns/op     3,136,678 op/sec
+get(seq)           1,000,000 ops in   0.121 secs   121.5 ns/op     8,232,129 op/sec
+get(rand)          1,000,000 ops in   0.301 secs   301.4 ns/op     3,317,753 op/sec
 
 rust/btree
-insert(seq)        1,000,000 ops in   0.137 secs   137.1 ns/op     7,293,416 op/sec
-insert(rand)       1,000,000 ops in   0.256 secs   255.7 ns/op     3,911,444 op/sec
-get(seq)           1,000,000 ops in   0.088 secs    88.1 ns/op    11,349,014 op/sec
-get(rand)          1,000,000 ops in   0.360 secs   359.6 ns/op     2,780,750 op/sec
+insert(seq)        1,000,000 ops in   0.138 secs   137.7 ns/op     7,261,601 op/sec
+insert(rand)       1,000,000 ops in   0.254 secs   253.8 ns/op     3,940,385 op/sec
+get(seq)           1,000,000 ops in   0.088 secs    88.1 ns/op    11,347,136 op/sec
+get(rand)          1,000,000 ops in   0.349 secs   349.0 ns/op     2,865,577 op/sec
 
 frozenca/btree
-insert(seq)        1,000,000 ops in   0.134 secs   133.6 ns/op     7,484,929 op/sec
-insert(rand)       1,000,000 ops in   0.286 secs   285.7 ns/op     3,499,753 op/sec
-get(seq)           1,000,000 ops in   0.145 secs   144.8 ns/op     6,904,172 op/sec
-get(rand)          1,000,000 ops in   0.300 secs   299.9 ns/op     3,334,168 op/sec
+insert(seq)        1,000,000 ops in   0.134 secs   134.3 ns/op     7,445,702 op/sec
+insert(rand)       1,000,000 ops in   0.289 secs   289.4 ns/op     3,455,992 op/sec
+get(seq)           1,000,000 ops in   0.146 secs   145.7 ns/op     6,863,021 op/sec
+get(rand)          1,000,000 ops in   0.300 secs   299.6 ns/op     3,338,234 op/sec
 
 ### ns/op by implementation (lower is better, * marks the fastest)
 
 int32 keys
 operation          zbtree    tidwall/btree/v2    google/btree    rust/btree    frozenca/btree
-insert(seq)           8.6*               12.3            55.9          41.8              69.3
-insert(rand)         65.3*               69.9           155.3          90.7              78.1
-get(seq)             11.8*               34.3            71.0          31.9              34.0
-get(rand)            53.2*               66.0           154.4          87.6              70.2
+insert(seq)           8.9*               12.4            56.0          41.8              69.3
+insert(rand)         71.1*               71.5           156.3          91.4              78.6
+get(seq)             12.3*               35.1            71.3          32.0              34.1
+get(rand)            55.9*               69.7           155.3          88.1              70.4
 
 uint64 keys
 operation          zbtree    tidwall/btree/v2    google/btree    rust/btree    frozenca/btree
-insert(seq)           8.7*               13.2            56.9          42.0              71.9
-insert(rand)         64.4*               75.9           164.0          92.7              85.0
-get(seq)             17.6*               35.2            71.0          31.7              34.0
-get(rand)            61.8*               74.5           161.9          92.9              74.8
+insert(seq)           9.0*               13.4            56.0          42.4              72.3
+insert(rand)         67.3*               77.9           165.5          92.4              86.1
+get(seq)             22.3*               35.2            71.1          31.9              34.4
+get(rand)            58.5*               78.4           163.8          92.3              76.0
 
 string keys
 operation          zbtree    tidwall/btree/v2    google/btree    rust/btree    frozenca/btree
-insert(seq)          20.8*               36.1           115.8         137.1             133.6
-insert(rand)        166.2*              239.0           320.2         255.7             285.7
-get(seq)             58.4*               75.2           120.4          88.1             144.8
-get(rand)           154.4*              220.3           302.8         359.6             299.9
+insert(seq)          20.5*               37.9           115.7         137.7             134.3
+insert(rand)        179.1*              253.9           318.8         253.8             289.4
+get(seq)             59.4*               75.4           121.5          88.1             145.7
+get(rand)           166.6*              219.1           301.4         349.0             299.6
 ```
 
 ### Why zbtree is fast

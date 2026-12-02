@@ -957,7 +957,7 @@ pub fn Tree(
             var node = root;
 
             while (true) {
-                const found = searchKeyOnlyWithPrefix(node, key, prefix);
+                const found = searchKeyOnlyForRead(node, key, prefix);
                 if (found.found) return replaceValueAt(node, found.index, value);
 
                 const branch = node.branch orelse {
@@ -1478,7 +1478,7 @@ pub fn Tree(
             var skipped: usize = 0;
 
             while (true) {
-                const found = searchKeyOnlyWithPrefix(node, key, prefix);
+                const found = searchKeyOnlyForRead(node, key, prefix);
                 if (node.isLeaf()) {
                     if (found.found) return RankResult.init(skipped + found.index, true);
                     return RankResult.init(skipped + found.index, false);
@@ -1603,7 +1603,7 @@ pub fn Tree(
             const prefix = if (comptime use_prefix) keyPrefix(key) else 0;
             const root = self.root.?;
             if (root.isLeaf()) {
-                const found = searchKeyOnlyWithPrefix(root, key, prefix);
+                const found = searchKeyOnlyForRead(root, key, prefix);
                 if (found.found) return replaceValueAt(root, found.index, value).old;
 
                 insertItemAt(root, found.index, key, value);
@@ -1936,21 +1936,52 @@ pub fn Tree(
             return self.popBackIf(gpa, null);
         }
 
+        fn decrementLeftSpineCounts(root: *Node) void {
+            var node = root;
+            while (node.branch) |branch| {
+                branch.counts[0] -= 1;
+                node = branch.children[0].?;
+            }
+        }
+
+        fn decrementRightSpineCounts(root: *Node) void {
+            var node = root;
+            while (node.branch) |branch| {
+                branch.counts[node.len] -= 1;
+                node = branch.children[node.len].?;
+            }
+        }
+
         /// Inserts `key`/`value` before the current first item.
         ///
         /// Returns `false` if the item does not sort strictly before the
         /// current first item or if an equal item already exists.
         pub fn pushFront(self: *Self, gpa: mem.Allocator, key: K, value: V) !bool {
-            try self.makeUniqueRoot(gpa);
-            if (self.root == null) {
-                self.root = try self.newNode(gpa, true);
-                insertItemAt(self.root.?, 0, key, value);
-                self.len = 1;
+            const root = self.root orelse {
+                try self.insertFirstItem(gpa, key, value);
                 return true;
-            }
+            };
 
-            if (self.front()) |first| {
+            if (!self.copied) {
+                var node = root;
+                while (node.branch) |branch| {
+                    branch.counts[0] += 1;
+                    node = branch.children[0].?;
+                }
+                if (keyCompare(key, value, node.keys[0], node.values[0]) != .lt) {
+                    decrementLeftSpineCounts(root);
+                    return false;
+                }
+                if (node.len < max_items) {
+                    insertItemAt(node, 0, key, value);
+                    self.len += 1;
+                    return true;
+                }
+                decrementLeftSpineCounts(root);
+            } else {
+                const first = self.front().?;
                 if (keyCompare(key, value, first.key, first.value) != .lt) return false;
+                try self.makeUniqueRoot(gpa);
             }
 
             if (self.root.?.len == max_items) try self.splitRoot(gpa);
@@ -1964,16 +1995,31 @@ pub fn Tree(
         /// Returns `false` if the item does not sort strictly after the
         /// current last item or if an equal item already exists.
         pub fn pushBack(self: *Self, gpa: mem.Allocator, key: K, value: V) !bool {
-            try self.makeUniqueRoot(gpa);
-            if (self.root == null) {
-                self.root = try self.newNode(gpa, true);
-                insertItemAt(self.root.?, 0, key, value);
-                self.len = 1;
+            const root = self.root orelse {
+                try self.insertFirstItem(gpa, key, value);
                 return true;
-            }
+            };
 
-            if (self.back()) |last| {
+            if (!self.copied) {
+                var node = root;
+                while (node.branch) |branch| {
+                    branch.counts[node.len] += 1;
+                    node = branch.children[node.len].?;
+                }
+                if (keyCompare(node.keys[node.len - 1], node.values[node.len - 1], key, value) != .lt) {
+                    decrementRightSpineCounts(root);
+                    return false;
+                }
+                if (node.len < max_items) {
+                    insertItemAt(node, node.len, key, value);
+                    self.len += 1;
+                    return true;
+                }
+                decrementRightSpineCounts(root);
+            } else {
+                const last = self.back().?;
                 if (keyCompare(last.key, last.value, key, value) != .lt) return false;
+                try self.makeUniqueRoot(gpa);
             }
 
             if (self.root.?.len == max_items) try self.splitRoot(gpa);
@@ -2579,7 +2625,7 @@ pub fn Tree(
             comptime opts: DeleteRangeOptions,
         ) !DeleteRangeResult {
             requireOrderedKeyMode();
-            return self.deleteRange(gpa, min_key, undefined, max_key, undefined, opts);
+            return self.deleteRangeByRank(gpa, self.indexOfKey(min_key), self.indexOfKey(max_key), opts);
         }
 
         /// Removes every item and releases all nodes owned by this tree.
