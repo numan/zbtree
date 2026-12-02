@@ -367,8 +367,7 @@ pub fn Tree(
             if (config.search_mode != .auto) return false;
             return switch (@sizeOf(K)) {
                 1...4 => native_lanes >= 4,
-                8 => isAppleSilicone or
-                    (builtin.cpu.arch.isX86() and std.Target.x86.featureSetHas(builtin.cpu.features, .avx512f)),
+                8 => builtin.cpu.arch.isX86() and std.Target.x86.featureSetHas(builtin.cpu.features, .avx512f),
                 else => false,
             };
         }
@@ -700,6 +699,7 @@ pub fn Tree(
             while (key > node.keys[i]) : (i += 1) {}
             return SearchResult.init(i, key == node.keys[i]);
         }
+
         // Inserts one item into a non-full node by shifting later items right.
         pub fn insertItemAt(node: *Node, index: usize, key: K, value: V) void {
             assertUnique(node);
@@ -2954,16 +2954,15 @@ test "node searches handle empty nodes" {
     try testing.expect(!binary.found);
 }
 
-test "auto search mode uses the SIMD read search for 32-bit keys, and for 64-bit keys only on Apple silicon or with AVX-512" {
+test "auto search mode uses the SIMD read search for 32-bit keys, and for 64-bit keys only with AVX-512" {
     const Int32Tree = Tree(i32, usize, .{});
     const UInt64Tree = Tree(u64, usize, .{});
     const LinearTree = Tree(isize, isize, .{ .order = .{ .compare = orderTestIntKey }, .search_mode = .linear });
     const StringTree = Tree([]const u8, usize, .{});
 
-    const apple = builtin.cpu.arch.isAARCH64() and builtin.os.tag.isDarwin();
     const avx512 = builtin.cpu.arch.isX86() and std.Target.x86.featureSetHas(builtin.cpu.features, .avx512f);
     try testing.expectEqual((std.simd.suggestVectorLength(i32) orelse 0) >= 4, Int32Tree.useSimdReadSearch());
-    try testing.expectEqual(apple or avx512, UInt64Tree.useSimdReadSearch());
+    try testing.expectEqual(avx512, UInt64Tree.useSimdReadSearch());
     try testing.expect(!LinearTree.useSimdReadSearch());
     try testing.expect(!StringTree.useSimdReadSearch());
 }
