@@ -500,12 +500,11 @@ pub fn Tree(
             @memcpy(right.keys[0..right.len], node.keys[right_items_start..max_items]);
             @memcpy(right.values[0..right.len], node.values[right_items_start..max_items]);
 
-            if (use_prefix and right.branch != null) {
-                for (0..right.len) |prefix_index| setPrefix(right, prefix_index);
-            }
-
             if (node.branch) |left_branch| {
                 const right_branch = right.branch.?;
+                if (comptime use_prefix) {
+                    @memcpy(right_branch.prefixes[0..right.len], left_branch.prefixes[right_items_start..max_items]);
+                }
                 @memcpy(right_branch.children[0 .. right.len + 1], left_branch.children[right_items_start .. max_items + 1]);
                 @memcpy(right_branch.counts[0 .. right.len + 1], left_branch.counts[right_items_start .. max_items + 1]);
                 @memset(left_branch.children[right_items_start .. max_items + 1], null);
@@ -723,9 +722,8 @@ pub fn Tree(
             setPrefix(node, index);
         }
 
-        // Inserts a child pointer into an internal node and records that child's
-        // current subtree size.
-        fn insertChildAt(node: *Node, index: usize, child: *Node) void {
+        // Inserts a child pointer into an internal node with a known subtree size.
+        fn insertChildWithCountAt(node: *Node, index: usize, child: *Node, count: usize) void {
             assertUnique(node);
             const branch = node.branch.?;
             std.debug.assert(index <= node.len + 1);
@@ -736,7 +734,7 @@ pub fn Tree(
             }
 
             branch.children[index] = child;
-            branch.counts[index] = subtreeCount(child);
+            branch.counts[index] = count;
         }
 
         // Counts all items reachable from a node. Hot insertion paths maintain
@@ -756,7 +754,7 @@ pub fn Tree(
             const branch = parent.branch.?;
             const split = try self.splitNode(gpa, branch.children[child_index].?);
 
-            insertChildAt(parent, child_index + 1, split.right);
+            insertChildWithCountAt(parent, child_index + 1, split.right, subtreeCount(split.right));
             insertItemAt(parent, child_index, split.key, split.value);
             branch.counts[child_index] = subtreeCount(branch.children[child_index]);
         }
@@ -1874,10 +1872,11 @@ pub fn Tree(
             const promoted_key = left.keys[left_index];
             const promoted_value = left.values[left_index];
 
-            if (child.branch) |child_branch| {
+            var moved_count: usize = 0;
+            if (child.branch != null) {
                 const left_branch = left.branch.?;
-                insertChildAt(child, 0, left_branch.children[left.len].?);
-                child_branch.counts[0] = left_branch.counts[left.len];
+                moved_count = left_branch.counts[left.len];
+                insertChildWithCountAt(child, 0, left_branch.children[left.len].?, moved_count);
                 left_branch.children[left.len] = null;
                 left_branch.counts[left.len] = 0;
             }
@@ -1887,8 +1886,8 @@ pub fn Tree(
             parent.values[child_index - 1] = promoted_value;
             setPrefix(parent, child_index - 1);
             left.len -= 1;
-            branch.counts[child_index - 1] = subtreeCount(left);
-            branch.counts[child_index] = subtreeCount(child);
+            branch.counts[child_index - 1] -= 1 + moved_count;
+            branch.counts[child_index] += 1 + moved_count;
         }
 
         // Borrows the right sibling's minimum item by moving it through the
@@ -1899,10 +1898,12 @@ pub fn Tree(
             const right = branch.children[child_index + 1].?;
             std.debug.assert(right.len > min_items);
 
+            var moved_count: usize = 0;
             if (child.branch) |child_branch| {
                 const right_branch = right.branch.?;
+                moved_count = right_branch.counts[0];
                 child_branch.children[child.len + 1] = right_branch.children[0];
-                child_branch.counts[child.len + 1] = right_branch.counts[0];
+                child_branch.counts[child.len + 1] = moved_count;
                 @memmove(right_branch.children[0..right.len], right_branch.children[1 .. right.len + 1]);
                 @memmove(right_branch.counts[0..right.len], right_branch.counts[1 .. right.len + 1]);
                 right_branch.children[right.len] = null;
@@ -1914,40 +1915,61 @@ pub fn Tree(
             parent.values[child_index] = right.values[0];
             setPrefix(parent, child_index);
             _ = removeItemAt(right, 0);
-            branch.counts[child_index] = subtreeCount(child);
-            branch.counts[child_index + 1] = subtreeCount(right);
+            branch.counts[child_index] += 1 + moved_count;
+            branch.counts[child_index + 1] -= 1 + moved_count;
         }
 
         // Merges the child at `left_index`, the parent separator, and the right
         // sibling into one left child, then removes the empty right sibling.
         fn mergeChildren(self: *Self, gpa: mem.Allocator, parent: *Node, left_index: usize) void {
+            _ = self;
             const branch = parent.branch.?;
             const left = branch.children[left_index].?;
             const right = branch.children[left_index + 1].?;
+            assertUnique(left);
+            assertUnique(right);
             std.debug.assert(left.len + right.len < max_items);
 
-            insertItemAt(left, left.len, parent.keys[left_index], parent.values[left_index]);
-            for (0..right.len) |i| insertItemAt(left, left.len, right.keys[i], right.values[i]);
+            const old_left_len: usize = left.len;
+            const right_len: usize = right.len;
+            const dest_start = old_left_len + 1;
+
+            left.keys[old_left_len] = parent.keys[left_index];
+            left.values[old_left_len] = parent.values[left_index];
+            if (right_len > 0) {
+                @memcpy(left.keys[dest_start .. dest_start + right_len], right.keys[0..right_len]);
+                if (comptime @sizeOf(V) != 0) @memcpy(left.values[dest_start .. dest_start + right_len], right.values[0..right_len]);
+            }
+            left.len = @intCast(dest_start + right_len);
+
             if (right.branch) |right_branch| {
                 const left_branch = left.branch.?;
-                for (0..right.len + 1) |i| {
-                    left_branch.children[left.len - right.len + i] = right_branch.children[i];
-                    left_branch.counts[left.len - right.len + i] = right_branch.counts[i];
-                    right_branch.children[i] = null;
+                if (comptime use_prefix) {
+                    left_branch.prefixes[old_left_len] = branch.prefixes[left_index];
+                    if (right_len > 0) {
+                        @memcpy(left_branch.prefixes[dest_start .. dest_start + right_len], right_branch.prefixes[0..right_len]);
+                    }
                 }
+                @memcpy(left_branch.children[dest_start .. dest_start + right_len + 1], right_branch.children[0 .. right_len + 1]);
+                @memcpy(left_branch.counts[dest_start .. dest_start + right_len + 1], right_branch.counts[0 .. right_len + 1]);
             }
 
+            const merged_count = branch.counts[left_index] + 1 + branch.counts[left_index + 1];
             _ = removeItemAt(parent, left_index);
-            var i = left_index + 1;
-            while (i <= parent.len) : (i += 1) {
-                branch.children[i] = branch.children[i + 1];
-                branch.counts[i] = branch.counts[i + 1];
+            if (left_index + 1 <= parent.len) {
+                @memmove(branch.children[left_index + 1 .. parent.len + 1], branch.children[left_index + 2 .. parent.len + 2]);
+                @memmove(branch.counts[left_index + 1 .. parent.len + 1], branch.counts[left_index + 2 .. parent.len + 2]);
             }
             branch.children[parent.len + 1] = null;
             branch.counts[parent.len + 1] = 0;
-            branch.counts[left_index] = subtreeCount(left);
-            right.len = 0;
-            self.destroyNode(gpa, right);
+            branch.counts[left_index] = merged_count;
+
+            if (right.branch != null) {
+                const internal: *InternalNode = @fieldParentPtr("node", right);
+                gpa.destroy(internal);
+            } else {
+                gpa.destroy(right);
+            }
         }
 
         /// Returns the smallest item in sort order.
