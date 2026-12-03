@@ -128,6 +128,9 @@ pub fn Tree(
                 @compileError("config.max_node_items must be an odd number from 3 to 255");
             }
         }
+        if (@sizeOf(K) == 0) {
+            @compileError("key can not be zero sized");
+        }
     }
     return struct {
         const Self = @This();
@@ -1739,6 +1742,38 @@ pub fn Tree(
             return removeItemAt(node, node.len - 1);
         }
 
+        /// Rebalances bottom-up along a path whose counts were already updated.
+        /// Stops as soon as a child stays at or above `min_items`.
+        noinline fn rebalancePath(self: *Self, gpa: mem.Allocator, path: *const Path) void {
+            var i = path.len;
+            while (i > 0) {
+                i -= 1;
+                const entry = path.entries[i];
+                if (entry.node.branch.?.children[entry.child].?.len >= min_items) return;
+                self.rebalanceChild(gpa, entry.node, entry.child);
+            }
+        }
+
+        noinline fn rebalanceLeftSpine(self: *Self, gpa: mem.Allocator, root: *Node) void {
+            var path: Path = .init();
+            var node = root;
+            while (node.branch) |branch| {
+                path.push(node, 0);
+                node = branch.children[0].?;
+            }
+            self.rebalancePath(gpa, &path);
+        }
+
+        noinline fn rebalanceRightSpine(self: *Self, gpa: mem.Allocator, root: *Node) void {
+            var path: Path = .init();
+            var node = root;
+            while (node.branch) |branch| {
+                path.push(node, node.len);
+                node = branch.children[node.len].?;
+            }
+            self.rebalancePath(gpa, &path);
+        }
+
         /// Bottom up fix after `removeMaxAlongPath`. Need to fix the count, and
         /// let each parent repair undeffull children. Every node it touches
         /// was made unique on the way down, so it can't fail: an item is
@@ -2133,13 +2168,29 @@ pub fn Tree(
         }
 
         fn deleteMinFromNode(self: *Self, gpa: mem.Allocator, root: *Node) !Entry {
+            if (!self.copied) {
+                var node = root;
+                while (node.branch) |branch| {
+                    branch.counts[0] -= 1;
+                    node = branch.children[0].?;
+                }
+                assertUnique(node);
+                const removed = Entry.init(node.keys[0], node.values[0]);
+                const new_len = node.len - 1;
+                if (new_len > 0) {
+                    @memmove(node.keys[0..new_len], node.keys[1 .. new_len + 1]);
+                    if (comptime @sizeOf(V) != 0) @memmove(node.values[0..new_len], node.values[1 .. new_len + 1]);
+                }
+                node.len = new_len;
+                if (new_len < min_items and node != root) self.rebalanceLeftSpine(gpa, root);
+                return removed;
+            }
+
             var path: Path = .init();
             var node = root;
             while (node.branch) |branch| {
-                // Child 0 and the sibling it rebalances with, as in
-                // makeUniqueForDelete.
-                try self.makeUniqueChild(gpa, node, 0);
-                try self.makeUniqueChild(gpa, node, 1);
+                try self.makeUniqueChildSlow(gpa, node, 0);
+                try self.makeUniqueChildSlow(gpa, node, 1);
                 path.push(node, 0);
                 node = branch.children[0].?;
             }
@@ -2149,6 +2200,19 @@ pub fn Tree(
         }
 
         pub fn deleteMaxFromNode(self: *Self, gpa: mem.Allocator, root: *Node) !Entry {
+            if (!self.copied) {
+                var node = root;
+                while (node.branch) |branch| {
+                    branch.counts[node.len] -= 1;
+                    node = branch.children[node.len].?;
+                }
+                assertUnique(node);
+                node.len -= 1;
+                const removed = Entry.init(node.keys[node.len], node.values[node.len]);
+                if (node.len < min_items and node != root) self.rebalanceRightSpine(gpa, root);
+                return removed;
+            }
+
             var path: Path = .init();
             const removed = try self.removeMaxAlongPath(gpa, &path, root);
             self.unwindDelete(gpa, &path, 1);
