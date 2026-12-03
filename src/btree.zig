@@ -1702,33 +1702,62 @@ pub fn Tree(
         fn deleteFromNodeWithPrefix(self: *Self, gpa: mem.Allocator, root: *Node, key: K, val: V, prefix: u64) !?V {
             var path: Path = .init();
             var node = root;
-            const old = while (node.branch) |branch| {
+            // Counts go down on the way down so the common non-rebalancing case
+            // skips unwinding the path. A miss or CoW failure restores them.
+            errdefer path.incrementCounts();
+
+            const old, const leaf = while (node.branch) |branch| {
                 const found = searchNodeWithPrefix(node, key, val, prefix);
                 try self.makeUniqueForDelete(gpa, node, found.index);
+                branch.counts[found.index] -= 1;
                 path.push(node, found.index);
                 const child = branch.children[found.index].?;
                 if (found.found) {
                     // Internal match: replace it with its predecessor, the
                     // largest item of the left subtree.
                     const previous = node.values[found.index];
-                    const predecessor = try self.removeMaxAlongPath(gpa, &path, child);
-                    node.keys[found.index] = predecessor.key;
-                    node.values[found.index] = predecessor.value;
+                    const pred = try self.removeMaxAlongPathOptimistic(gpa, &path, child);
+                    node.keys[found.index] = pred.entry.key;
+                    node.values[found.index] = pred.entry.value;
                     setPrefix(node, found.index);
-                    break previous;
+                    break .{ previous, pred.leaf };
                 }
                 node = child;
-            } else leaf: {
+            } else leaf_blk: {
                 const found = searchNodeWithPrefix(node, key, val, prefix);
-                if (!found.found) return null; // nothing removed: no fix-up needed
-                break :leaf removeItemAt(node, found.index).value;
+                if (!found.found) {
+                    path.incrementCounts();
+                    return null;
+                }
+                break :leaf_blk .{ removeItemAt(node, found.index).value, node };
             };
 
-            self.unwindDelete(gpa, &path, 1);
+            if (leaf.len < min_items and path.len > 0) self.rebalancePath(gpa, &path);
             return old;
         }
 
-        /// Walks the right spine from `start`recording each step in `path`
+        const RemovedMax = struct {
+            entry: Entry,
+            leaf: *Node,
+        };
+
+        /// Walks the right spine from `start`, decrementing counts and recording
+        /// each step in `path`, and removes the largest item from the final leaf.
+        fn removeMaxAlongPathOptimistic(self: *Self, gpa: mem.Allocator, path: *Path, start: *Node) !RemovedMax {
+            var node = start;
+            while (node.branch) |branch| {
+                const child_index = node.len;
+                try self.makeUniqueForDelete(gpa, node, child_index);
+                branch.counts[child_index] -= 1;
+                path.push(node, child_index);
+                node = branch.children[child_index].?;
+            }
+            assertUnique(node);
+            node.len -= 1;
+            return .{ .entry = Entry.init(node.keys[node.len], node.values[node.len]), .leaf = node };
+        }
+
+        /// Walks the right spine from `start` recording each step in `path`
         /// and removes the largest item from the final leaf. NOTE: you must
         /// call `unwindDelete` along the same path after.
         fn removeMaxAlongPath(self: *Self, gpa: mem.Allocator, path: *Path, start: *Node) !Entry {
@@ -1739,7 +1768,9 @@ pub fn Tree(
                 path.push(node, child_index);
                 node = branch.children[child_index].?;
             }
-            return removeItemAt(node, node.len - 1);
+            assertUnique(node);
+            node.len -= 1;
+            return Entry.init(node.keys[node.len], node.values[node.len]);
         }
 
         /// Rebalances bottom-up along a path whose counts were already updated.
