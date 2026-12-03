@@ -1774,14 +1774,15 @@ pub fn Tree(
         }
 
         /// Rebalances bottom-up along a path whose counts were already updated.
-        /// Stops as soon as a child stays at or above `min_items`.
+        /// Stops as soon as a child stays at or above `min_items` or rebalances
+        /// via rotation (which leaves the parent's length unchanged).
         noinline fn rebalancePath(self: *Self, gpa: mem.Allocator, path: *const Path) void {
             var i = path.len;
             while (i > 0) {
                 i -= 1;
                 const entry = path.entries[i];
                 if (entry.node.branch.?.children[entry.child].?.len >= min_items) return;
-                self.rebalanceChild(gpa, entry.node, entry.child);
+                if (!self.rebalanceChildSlow(gpa, entry.node, entry.child)) return;
             }
         }
 
@@ -1806,16 +1807,24 @@ pub fn Tree(
         }
 
         /// Bottom up fix after `removeMaxAlongPath`. Need to fix the count, and
-        /// let each parent repair undeffull children. Every node it touches
+        /// let each parent repair underfull children. Every node it touches
         /// was made unique on the way down, so it can't fail: an item is
         /// already gone by the time it runs.
         fn unwindDelete(self: *Self, gpa: mem.Allocator, path: *const Path, removed: usize) void {
+            var needs_rebalance = true;
             var i = path.len;
             while (i > 0) {
                 i -= 1;
                 const entry = path.entries[i];
-                entry.node.branch.?.counts[entry.child] -= removed;
-                self.rebalanceChild(gpa, entry.node, entry.child);
+                const branch = entry.node.branch.?;
+                branch.counts[entry.child] -= removed;
+                if (needs_rebalance) {
+                    if (branch.children[entry.child].?.len < min_items) {
+                        needs_rebalance = self.rebalanceChildSlow(gpa, entry.node, entry.child);
+                    } else {
+                        needs_rebalance = false;
+                    }
+                }
             }
         }
 
@@ -1823,11 +1832,13 @@ pub fn Tree(
         // by borrowing from a sibling when possible or merging siblings. The
         // child and the sibling it pairs with must already be unique.
         pub inline fn rebalanceChild(self: *Self, gpa: mem.Allocator, parent: *Node, child_index: usize) void {
-            if (parent.branch.?.children[child_index].?.len < min_items) self.rebalanceChildSlow(gpa, parent, child_index);
+            if (parent.branch.?.children[child_index].?.len < min_items) _ = self.rebalanceChildSlow(gpa, parent, child_index);
         }
 
-        fn rebalanceChildSlow(self: *Self, gpa: mem.Allocator, parent: *Node, child_index: usize) void {
-            if (parent.len == 0) return;
+        // Returns true when siblings were merged (shrinking `parent.len`),
+        // meaning `parent` itself may now be underfull.
+        fn rebalanceChildSlow(self: *Self, gpa: mem.Allocator, parent: *Node, child_index: usize) bool {
+            if (parent.len == 0) return false;
 
             const branch = parent.branch.?;
 
@@ -1842,10 +1853,13 @@ pub fn Tree(
 
             if (left.len + right.len < max_items) {
                 self.mergeChildren(gpa, parent, i);
+                return true;
             } else if (left.len > right.len) {
                 rotateFromLeft(parent, i + 1);
+                return false;
             } else {
                 rotateFromRight(parent, i);
+                return false;
             }
         }
 
