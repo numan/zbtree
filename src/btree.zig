@@ -940,45 +940,18 @@ pub fn Tree(
             return inserted;
         }
 
-        const SetResult = struct {
-            old: ?V,
-            inserted: bool,
-        };
-
         // Replaces the value at `index` and keeps the stored key.
-        fn replaceValueAt(node: *Node, index: usize, value: V) SetResult {
+        fn replaceValueAt(node: *Node, index: usize, value: V) V {
             assertUnique(node);
             const old = node.values[index];
             node.values[index] = value;
-            return .{ .old = old, .inserted = false };
+            return old;
         }
 
-        fn setKeyOnlyIntoNonFull(self: *Self, gpa: mem.Allocator, root: *Node, key: K, value: V, prefix: u64) !SetResult {
-            var path: Path = .init();
-            var node = root;
-
-            while (true) {
-                const found = searchKeyOnlyForRead(node, key, prefix);
-                if (found.found) return replaceValueAt(node, found.index, value);
-
-                const branch = node.branch orelse {
-                    insertItemAt(node, found.index, key, value);
-                    path.incrementCounts();
-                    return .{ .old = null, .inserted = true };
-                };
-
-                var child_index = found.index;
-                try self.makeUniqueChild(gpa, node, child_index);
-                if (branch.children[child_index].?.len == max_items) {
-                    try self.splitChild(gpa, node, child_index);
-                    const cmp = orderedKeyCompare(node.keys[child_index], key);
-                    if (cmp == .eq) return replaceValueAt(node, child_index, value);
-                    if (cmp == .lt) child_index += 1;
-                }
-
-                path.push(node, child_index);
-                node = branch.children[child_index].?;
-            }
+        noinline fn setKeySplitSlow(self: *Self, gpa: mem.Allocator, key: K, value: V) !?V {
+            const inserted = try self.insert(gpa, key, value);
+            std.debug.assert(inserted);
+            return null;
         }
 
         /// Looks up an item equal to `key`/`value` and returns its stored value.
@@ -1595,26 +1568,33 @@ pub fn Tree(
         pub fn setKey(self: *Self, gpa: mem.Allocator, key: K, value: V) !?V {
             requireOrderedKeyMode();
             try self.makeUniqueRoot(gpa);
-            if (self.root == null) {
+            const root = self.root orelse {
                 try self.insertFirstItem(gpa, key, value);
                 return null;
-            }
+            };
 
-            if (self.root.?.len == max_items) try self.splitRoot(gpa);
             const prefix = if (comptime use_prefix) keyPrefix(key) else 0;
-            const root = self.root.?;
-            if (root.isLeaf()) {
-                const found = searchKeyOnlyForRead(root, key, prefix);
-                if (found.found) return replaceValueAt(root, found.index, value).old;
+            var path: Path = .init();
+            var node = root;
 
-                insertItemAt(root, found.index, key, value);
-                self.len += 1;
-                return null;
+            while (true) {
+                const found = searchKeyOnlyForRead(node, key, prefix);
+                if (found.found) return replaceValueAt(node, found.index, value);
+
+                const branch = node.branch orelse {
+                    if (node.len < max_items) {
+                        insertItemAt(node, found.index, key, value);
+                        path.incrementCounts();
+                        self.len += 1;
+                        return null;
+                    }
+                    return self.setKeySplitSlow(gpa, key, value);
+                };
+
+                try self.makeUniqueChild(gpa, node, found.index);
+                path.push(node, found.index);
+                node = branch.children[found.index].?;
             }
-
-            const result = try self.setKeyOnlyIntoNonFull(gpa, root, key, value, prefix);
-            if (result.inserted) self.len += 1;
-            return result.old;
         }
 
         // Removes and returns the item at `index`, shifting later items left.

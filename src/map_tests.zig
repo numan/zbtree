@@ -755,10 +755,10 @@ test "string map set replaces only the value and keeps the stored key" {
         }
         try testing.expectEqual(1, m.tree.root.?.len);
 
-        // Existing key promoted by the split that set performs on the way down.
+        // Updating an existing key in a full leaf replaces it in place without splitting.
         const median = try std.fmt.bufPrint(&aliases[63], "k-{d:0>3}", .{63});
         try testing.expectEqual(63, try m.set(testing.allocator, median, 1063));
-        try testing.expectEqual(2, m.tree.root.?.len);
+        try testing.expectEqual(1, m.tree.root.?.len);
 
         // Existing keys in branches and leaves.
         for (1..stored.len) |i| {
