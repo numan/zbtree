@@ -576,13 +576,10 @@ pub fn Tree(
             if (wanted > branch.prefixes[node.len - 1]) return SearchResult.init(node.len, false);
 
             var i: usize = 0;
-            while (i < node.len) : (i += 1) {
-                const prefix = branch.prefixes[i];
-                if (prefix < wanted) continue;
-                if (prefix > wanted) return SearchResult.init(i, false);
-
+            while (branch.prefixes[i] < wanted) : (i += 1) {}
+            while (i < node.len and branch.prefixes[i] == wanted) : (i += 1) {
                 const c = compareItemAt(node, i, key, value);
-                if (c == .gt or c == .eq) return SearchResult.init(i, c == .eq);
+                if (c != .lt) return SearchResult.init(i, c == .eq);
             }
 
             return SearchResult.init(i, false);
