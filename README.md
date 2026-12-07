@@ -152,7 +152,7 @@ Results of `zig build bench`:
 zbtree (Zig) vs tidwall/btree (Go)
 200,000 items · median of 10 runs · 2 warmups
   Zig        ReleaseSafe · runtime safety ON · std.heap.smp_allocator · search mode auto
-  Zig arena  same build · per-sample ArenaAllocator (reference only, not scored)
+  Zig arena  same build · per-sample ArenaAllocator (reference only)
   Go         go1.27.4 · GOMAXPROCS=14 · bounds checks ON
 ns/op = median time per operation, lower is better.
 Result compares Zig vs Go; differences under 10% are ties.

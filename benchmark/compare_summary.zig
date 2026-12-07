@@ -361,7 +361,7 @@ fn writeSummary(allocator: Allocator, stdout: *std.Io.Writer, header: Header, zi
     try writeThousands(stdout, zig.items);
     try stdout.print(" items · median of {d} runs · {s} warmups\n", .{ zig.runs, header.warmups });
     try stdout.print("  Zig        {s} · runtime safety {s} · std.heap.smp_allocator · search mode {s}\n", .{ header.optimize, safety_label, header.search });
-    try stdout.writeAll("  Zig arena  same build · per-sample ArenaAllocator (reference only, not scored)\n");
+    try stdout.writeAll("  Zig arena  same build · per-sample ArenaAllocator (reference only)\n");
     try stdout.print("  Go         {s} · GOMAXPROCS={s} · bounds checks ON\n", .{ header.go, header.gomaxprocs });
     try stdout.writeAll("ns/op = median time per operation, lower is better.\n");
     try stdout.print("Result compares Zig vs Go; differences under {d}% are ties.\n", .{tie_percent});
